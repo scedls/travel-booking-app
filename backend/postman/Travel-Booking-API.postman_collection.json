@@ -1,0 +1,313 @@
+{
+  "info": {
+    "_postman_id": "d23dc043-99cf-4bb0-9a7e-729cb20a3a35",
+    "name": "Travel Booking API",
+    "description": "Scenario B API requests. Set collection variables before use. Sign in with an admin account before running protected admin requests. Upload requests require selecting a local file in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "traveler@example.test" },
+    { "key": "password", "value": "change-this-password" },
+    { "key": "destinationId", "value": "" },
+    { "key": "hotelId", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "createdDestinationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register traveler",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Account created or email already exists', function () {",
+                  "  pm.expect([201, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Log in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Destinations",
+      "item": [
+        {
+          "name": "List destinations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/destinations" }
+        },
+        {
+          "name": "Autocomplete suggestions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/destinations/suggest?q=Cai",
+              "query": [{ "key": "q", "value": "Cai" }]
+            }
+          }
+        },
+        {
+          "name": "Get destination",
+          "request": { "method": "GET", "url": "{{baseUrl}}/destinations/{{destinationId}}" }
+        },
+        {
+          "name": "List destination hotels",
+          "request": { "method": "GET", "url": "{{baseUrl}}/destinations/{{destinationId}}/hotels" }
+        },
+        {
+          "name": "Create destination (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Destination created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set('createdDestinationId', pm.response.json()._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Sample Destination\",\n  \"country\": \"Example\",\n  \"description\": \"Created by the Postman collection.\",\n  \"imageUrl\": \"\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [0, 0]\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/destinations"
+          }
+        },
+        {
+          "name": "Update created destination (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Sample Destination Updated\",\n  \"country\": \"Example\",\n  \"description\": \"Updated by the Postman collection.\",\n  \"imageUrl\": \"\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [0, 0]\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/destinations/{{createdDestinationId}}"
+          }
+        },
+        {
+          "name": "Delete created destination (admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/destinations/{{createdDestinationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels and bookings",
+      "item": [
+        {
+          "name": "List hotels",
+          "request": { "method": "GET", "url": "{{baseUrl}}/hotels" }
+        },
+        {
+          "name": "Find nearby hotels",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/hotels/nearby?longitude=31.2357&latitude=30.0444",
+              "query": [
+                { "key": "longitude", "value": "31.2357" },
+                { "key": "latitude", "value": "30.0444" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": \"{{hotelId}}\",\n  \"checkIn\": \"2030-01-10\",\n  \"checkOut\": \"2030-01-12\",\n  \"guests\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "List hotel reviews",
+          "request": { "method": "GET", "url": "{{baseUrl}}/hotels/{{hotelId}}/reviews" }
+        },
+        {
+          "name": "Submit hotel review",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"A comfortable stay.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/hotels/{{hotelId}}/reviews"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Saved trips and itinerary",
+      "item": [
+        {
+          "name": "Get saved trips",
+          "request": { "method": "GET", "url": "{{baseUrl}}/wishlist" }
+        },
+        {
+          "name": "Save a destination",
+          "request": { "method": "POST", "url": "{{baseUrl}}/wishlist/destinations/{{destinationId}}" }
+        },
+        {
+          "name": "Remove a saved destination",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/wishlist/destinations/{{destinationId}}" }
+        },
+        {
+          "name": "Get itinerary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/itinerary" }
+        },
+        {
+          "name": "Add itinerary activity",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripName\": \"Postman Sample Trip\",\n  \"date\": \"2030-01-10\",\n  \"time\": \"09:00\",\n  \"title\": \"Visit the museum\",\n  \"notes\": \"Added by the Postman collection.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/itinerary/activities"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Travel services",
+      "item": [
+        {
+          "name": "Get destination weather",
+          "request": { "method": "GET", "url": "{{baseUrl}}/weather/{{destinationId}}" }
+        },
+        {
+          "name": "Get exchange rates",
+          "request": { "method": "GET", "url": "{{baseUrl}}/currency?base=USD" }
+        }
+      ]
+    },
+    {
+      "name": "Private document vault",
+      "item": [
+        {
+          "name": "List documents",
+          "request": { "method": "GET", "url": "{{baseUrl}}/documents" }
+        },
+        {
+          "name": "Upload document",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": null }]
+            },
+            "url": "{{baseUrl}}/documents"
+          }
+        },
+        {
+          "name": "Download document",
+          "request": { "method": "GET", "url": "{{baseUrl}}/documents/{{documentId}}/download" }
+        },
+        {
+          "name": "Delete document",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/documents/{{documentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "Admin dashboard statistics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard" }
+        }
+      ]
+    }
+  ]
+}
